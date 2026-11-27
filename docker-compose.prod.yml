@@ -13,26 +13,7 @@ services:
     restart: unless-stopped
     env_file: .env.production
     logging: *logging
-    # Not published on the host; only reachable through Caddy
+    # Not published on the host; only reachable through the shared Caddy proxy,
+    # which joins this project's network (logiplugin_default) and proxies to app:80
     expose:
       - "80"
-
-  caddy:
-    image: caddy:2
-    restart: unless-stopped
-    logging: *logging
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
-    volumes:
-      - "./docker/prod/Caddyfile:/etc/caddy/Caddyfile:ro"
-      - "caddy-data:/data"
-      - "caddy-config:/config"
-    depends_on:
-      - app
-
-volumes:
-  # Holds the TLS certificates; keep it so certificates survive redeploys
-  caddy-data:
-  caddy-config:
