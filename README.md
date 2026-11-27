@@ -108,7 +108,7 @@ php artisan test
 
 ## Deployment
 
-See [DEPLOY.md](DEPLOY.md) for the production setup (Docker + Caddy with automatic HTTPS).
+See [DEPLOY.md](DEPLOY.md) for the production setup (Docker, behind a shared Caddy reverse proxy with automatic HTTPS).
 
 ## License
 
