@@ -10,7 +10,12 @@ RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-av
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libicu-dev unzip \
     && docker-php-ext-install intl \
+    && pecl install apcu \
+    && docker-php-ext-enable apcu \
     && rm -rf /var/lib/apt/lists/*
+
+# The rate limiter counts requests in memory (APCu), so no visitor data is written to disk
+ENV CACHE_LIMITER=apc
 
 COPY docker/prod/php.ini /usr/local/etc/php/php.ini
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer

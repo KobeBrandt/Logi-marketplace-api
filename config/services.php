@@ -44,6 +44,11 @@ return [
         'stale_ttl' => (int) env('LOGI_MARKETPLACE_STALE_TTL', 86400),
     ],
 
+    'api' => [
+        // Requests each IP address can make per minute.
+        'requests_per_minute' => (int) env('API_REQUESTS_PER_MINUTE', 120),
+    ],
+
     'discord_bot' => [
         // The bot's application ID from the Discord Developer Portal. /discord-bot/invite needs it.
         'client_id' => env('DISCORD_BOT_CLIENT_ID'),
