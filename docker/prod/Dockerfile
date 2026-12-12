@@ -7,11 +7,13 @@ RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-av
     && a2enmod rewrite \
     && printf "ServerTokens Prod\nServerSignature Off\n" > /etc/apache2/conf-enabled/zz-hardening.conf
 
+# PIE installs PHP extensions; it replaces pecl, which PHP 8.6 images no longer have
+COPY --from=ghcr.io/php/pie:bin /pie /usr/local/bin/pie
+
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libicu-dev unzip \
     && docker-php-ext-install intl \
-    && pecl install apcu \
-    && docker-php-ext-enable apcu \
+    && pie install apcu/apcu \
     && rm -rf /var/lib/apt/lists/*
 
 # The rate limiter counts requests in memory (APCu), so no visitor data is written to disk

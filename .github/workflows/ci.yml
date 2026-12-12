@@ -43,3 +43,26 @@ jobs:
           coverage: none
       - name: Known vulnerabilities in dependencies
         run: composer audit --locked
+
+  # The tests above don't use the production image, so build it and check that it starts
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the production image
+        run: docker build -f docker/prod/Dockerfile -t logiplugin .
+      - name: Start it and make a request
+        run: |
+          docker run -d --name app -p 8080:80 \
+            -e APP_ENV=production \
+            -e APP_KEY="base64:$(openssl rand -base64 32)" \
+            -e CACHE_STORE=file \
+            -e LOG_CHANNEL=stderr \
+            logiplugin
+          # This endpoint needs no marketplace, but does go through the rate limiter (APCu)
+          curl --fail --silent --show-error --retry 10 --retry-delay 1 --retry-all-errors \
+            --dump-header headers.txt --output /dev/null http://localhost:8080/api/v1/openapi.json
+          grep -i '^x-ratelimit-remaining' headers.txt
+      - name: Container logs
+        if: failure()
+        run: docker logs app
