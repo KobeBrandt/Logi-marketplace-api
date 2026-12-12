@@ -71,6 +71,11 @@ services:
       - "caddy-data:/data"      # TLS certificates; keep this volume
       - "caddy-config:/config"
     networks: [logiplugin]
+    logging:                    # the privacy policy promises at most 30 MB of logs
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
 
 networks:
   logiplugin:
