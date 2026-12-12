@@ -40,6 +40,13 @@ return [
         // Leave empty to auto-detect; the ID changes on every marketplace deploy.
         'build_id' => env('LOGI_MARKETPLACE_BUILD_ID'),
         'cache_ttl' => (int) env('LOGI_MARKETPLACE_CACHE_TTL', 1800),
+        // How long old data may still be served while the marketplace is failing.
+        'stale_ttl' => (int) env('LOGI_MARKETPLACE_STALE_TTL', 86400),
+    ],
+
+    'api' => [
+        // Requests each IP address can make per minute.
+        'requests_per_minute' => (int) env('API_REQUESTS_PER_MINUTE', 120),
     ],
 
     'discord_bot' => [

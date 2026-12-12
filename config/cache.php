@@ -19,6 +19,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Rate Limiter Store
+    |--------------------------------------------------------------------------
+    |
+    | Production uses "apc", which lives in memory. The file store would leave
+    | hashed visitor IP addresses on disk, and the privacy policy says we
+    | don't do that. Leave empty to use the default store.
+    |
+    */
+
+    'limiter' => env('CACHE_LIMITER'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Cache Stores
     |--------------------------------------------------------------------------
     |
@@ -37,6 +50,10 @@ return [
         'array' => [
             'driver' => 'array',
             'serialize' => false,
+        ],
+
+        'apc' => [
+            'driver' => 'apc',
         ],
 
         'database' => [

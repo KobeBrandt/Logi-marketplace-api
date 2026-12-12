@@ -15,7 +15,7 @@ class IconPackController extends Controller
 
     public function index(IconPackIndexRequest $request): AnonymousResourceCollection
     {
-        $iconPacks = $this->marketplace->iconPacks($request->filters());
+        $iconPacks = $this->marketplace->iconPacks($request->filters(), $request->sort());
 
         return IconPackResource::collection($this->paginate($iconPacks, $request));
     }

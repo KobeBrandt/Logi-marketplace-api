@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\MarketplaceException;
+use Closure;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
@@ -12,9 +13,11 @@ use Illuminate\Support\Facades\Log;
 
 class MarketplacePluginService
 {
-    public function list(array $filters = []): array
+    private const RETRY_AFTER_SECONDS = 60;
+
+    public function list(array $filters = [], ?string $sort = null): array
     {
-        return $this->filter($this->plugins(), $filters);
+        return $this->sort($this->filter($this->plugins(), $filters), $sort);
     }
 
     public function find(string $name): ?array
@@ -28,9 +31,9 @@ class MarketplacePluginService
         return null;
     }
 
-    public function iconPacks(array $filters = []): array
+    public function iconPacks(array $filters = [], ?string $sort = null): array
     {
-        return $this->filter($this->allIconPacks(), $filters);
+        return $this->sort($this->filter($this->allIconPacks(), $filters), $sort);
     }
 
     public function findIconPack(string $name): ?array
@@ -44,9 +47,9 @@ class MarketplacePluginService
         return null;
     }
 
-    public function profiles(array $filters = []): array
+    public function profiles(array $filters = [], ?string $sort = null): array
     {
-        return $this->filter($this->allProfiles(), $filters);
+        return $this->sort($this->filter($this->allProfiles(), $filters), $sort);
     }
 
     public function findProfile(string $name): ?array
@@ -58,6 +61,59 @@ class MarketplacePluginService
         }
 
         return null;
+    }
+
+    /**
+     * The values that occur in the marketplace right now, per filter.
+     */
+    public function filterOptions(): array
+    {
+        $plugins = $this->plugins();
+        $iconPacks = $this->allIconPacks();
+        $profiles = $this->allProfiles();
+
+        return [
+            'plugins' => [
+                'categories' => $this->uniqueValues($plugins, 'categories'),
+                'platforms' => $this->uniqueValues($plugins, 'platforms'),
+            ],
+            'iconPacks' => [
+                'categories' => $this->uniqueValues($iconPacks, 'categories'),
+            ],
+            'profiles' => [
+                'categories' => $this->uniqueValues($profiles, 'categories'),
+                'platforms' => $this->uniqueValues($profiles, 'platforms'),
+                'devices' => $this->uniqueValues($profiles, 'devices'),
+            ],
+        ];
+    }
+
+    private function uniqueValues(array $items, string $field): array
+    {
+        $values = array_unique(array_merge(...array_column($items, $field)));
+        sort($values, SORT_NATURAL | SORT_FLAG_CASE);
+
+        return $values;
+    }
+
+    /**
+     * Without a sort, items keep the marketplace's own order.
+     */
+    private function sort(array $items, ?string $sort): array
+    {
+        $compare = match ($sort) {
+            'name' => fn (array $a, array $b): int => strnatcasecmp((string) $a['displayName'], (string) $b['displayName']),
+            // Dates are ISO 8601, so they sort as text. Items without a date go last.
+            'newest' => fn (array $a, array $b): int => strcmp((string) $b['firstPublicAt'], (string) $a['firstPublicAt']),
+            'downloads' => fn (array $a, array $b): int => $b['downloads'] <=> $a['downloads'],
+            null => null,
+        };
+
+        if ($compare !== null) {
+            usort($items, $compare);
+        }
+
+        return $items;
     }
 
     /**
@@ -97,7 +153,7 @@ class MarketplacePluginService
 
     private function plugins(): array
     {
-        return Cache::remember('marketplace.plugins', $this->cacheTtl(), function (): array {
+        return $this->remember('marketplace.plugins', function (): array {
             $data = $this->getNextData('/_next/data/%s/plugins/en/4.json');
             $rawPlugins = $data['pageProps']['initialState']['pluginList']['plugins'] ?? null;
 
@@ -113,7 +169,7 @@ class MarketplacePluginService
 
     private function details(string $name): array
     {
-        return Cache::remember('marketplace.plugin.details.'.sha1($name), $this->cacheTtl(), function () use ($name): array {
+        return $this->remember('marketplace.plugin.details.'.sha1($name), function () use ($name): array {
             $data = $this->getNextData(
                 '/_next/data/%s/plugin/%s/en.json',
                 [rawurlencode($name)],
@@ -169,6 +225,9 @@ class MarketplacePluginService
             'versions' => array_column($plugin['packages'] ?? [], 'version'),
             'platforms' => $this->platformNames($plugin['packages'] ?? []),
             'firstPublicAt' => $plugin['firstPublicAt'] ?? null,
+            'status' => $plugin['status'] ?? null,
+            'accountRequired' => $plugin['accountRequired'] ?? null,
+            'hapticEvents' => $plugin['hapticEvents'] ?? [],
             'downloads' => $downloads[$name]['downloads']
                 ?? $downloads[$plugin['displayName'] ?? '']['downloads']
                 ?? 0,
@@ -177,7 +236,7 @@ class MarketplacePluginService
 
     private function allIconPacks(): array
     {
-        return Cache::remember('marketplace.icon_packs', $this->cacheTtl(), function (): array {
+        return $this->remember('marketplace.icon_packs', function (): array {
             $data = $this->getNextData('/_next/data/%s/icons/en/4.json');
             $state = $data['pageProps']['initialState'] ?? [];
             $rawIconPacks = $state['iconList']['icons'] ?? null;
@@ -194,7 +253,7 @@ class MarketplacePluginService
 
     private function iconPackDetails(string $name): array
     {
-        return Cache::remember('marketplace.icon_pack.details.'.sha1($name), $this->cacheTtl(), function () use ($name): array {
+        return $this->remember('marketplace.icon_pack.details.'.sha1($name), function () use ($name): array {
             $data = $this->getNextData(
                 '/_next/data/%s/icon/%s/en.json',
                 [rawurlencode($name)],
@@ -249,7 +308,7 @@ class MarketplacePluginService
      */
     private function allProfiles(): array
     {
-        return Cache::remember('marketplace.profiles', $this->cacheTtl(), function (): array {
+        return $this->remember('marketplace.profiles', function (): array {
             $state = $this->getNextData('/_next/data/%s/profiles/en/4.json')['pageProps']['initialState'] ?? [];
 
             $categories = [];
@@ -289,7 +348,7 @@ class MarketplacePluginService
 
     private function profileDetails(string $name): array
     {
-        return Cache::remember('marketplace.profile.details.'.sha1($name), $this->cacheTtl(), function () use ($name): array {
+        return $this->remember('marketplace.profile.details.'.sha1($name), function () use ($name): array {
             $data = $this->getNextData(
                 '/_next/data/%s/profile/%s/en.json',
                 [rawurlencode($name)],
@@ -438,6 +497,45 @@ class MarketplacePluginService
 
             throw new MarketplaceException('Failed to fetch marketplace data.', previous: $exception);
         }
+    }
+
+    /**
+     * Cache marketplace data, and keep a longer-lived copy to fall back on
+     * when the marketplace is down or its response can't be read.
+     *
+     * @param  Closure(): array  $fetch
+     */
+    private function remember(string $key, Closure $fetch): array
+    {
+        $cached = Cache::get($key);
+
+        if ($cached !== null) {
+            return $cached;
+        }
+
+        $lastGoodKey = $key.'.last_good';
+
+        try {
+            $data = $fetch();
+        } catch (MarketplaceException $exception) {
+            $lastGood = Cache::get($lastGoodKey);
+
+            if ($lastGood === null) {
+                throw $exception;
+            }
+
+            Log::warning('Serving old marketplace data.', ['key' => $key, 'error' => $exception->getMessage()]);
+
+            // Cache the old data briefly, so not every request waits on a marketplace that is down.
+            Cache::put($key, $lastGood, min(self::RETRY_AFTER_SECONDS, $this->cacheTtl()));
+
+            return $lastGood;
+        }
+
+        Cache::put($key, $data, $this->cacheTtl());
+        Cache::put($lastGoodKey, $data, (int) config('services.logi_marketplace.stale_ttl'));
+
+        return $data;
     }
 
     private function cacheTtl(): int
