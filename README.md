@@ -21,6 +21,8 @@ All endpoints are under `/api/v1` and return JSON.
 | `GET` | `/api/v1/profiles` | List profiles, including profiles inside profile groups (paginated) |
 | `GET` | `/api/v1/profiles/{name}` | Get one profile with its author and packages (name is case-insensitive) |
 
+Filter values are case-insensitive, so `platform=macos` and `platform=MacOS` do the same.
+
 ### Query parameters for `/plugins`
 
 | Parameter | Description |
@@ -42,7 +44,7 @@ curl "https://logiplugin.com/api/v1/plugins?search=spotify&per_page=10"
 | Parameter | Description |
 | --------- | ----------- |
 | `search` | Case-insensitive match on the icon pack name or display name |
-| `category` | Only icon packs in this category (e.g. `Animated`, `Creative`) |
+| `category` | Only icon packs in this category (e.g. `Creative`, `Productivity`) |
 | `page` | Page number (default `1`) |
 | `per_page` | Results per page (default `25`, max `100`) |
 
@@ -52,14 +54,14 @@ Same as `/plugins` (`search`, `platform`, `category`, `page`, `per_page`), plus:
 
 | Parameter | Description |
 | --------- | ----------- |
-| `device` | Only profiles for this device, e.g. `MX Creative Console` |
+| `device` | Only profiles for this device, e.g. `MX Creative Keypad` |
 
 Each profile has a `group` field with the profile group it belongs to (e.g. `photoshop`), or `null` for standalone profiles.
 
 Example:
 
 ```bash
-curl "https://logiplugin.com/api/v1/icon-packs?category=Animated"
+curl "https://logiplugin.com/api/v1/icon-packs?category=Productivity"
 curl "https://logiplugin.com/api/v1/profiles?category=Creativity&per_page=10"
 ```
 
