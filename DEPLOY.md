@@ -3,7 +3,8 @@
 Production runs on an OVHcloud VPS with Docker, using `docker-compose.prod.yml`:
 
 - **app**: PHP/Apache with the code baked into the image (no database, file cache)
-- **caddy**: reverse proxy that gets and renews HTTPS certificates for `logiplugin.com` automatically, and redirects `www.logiplugin.com` to it
+
+HTTPS is handled by a **shared Caddy reverse proxy** that is not part of this repo. It serves several sites on the VPS, so it runs as its own Compose project in `/home/ubuntu/caddy`. It joins this project's network (`logiplugin_default`) to reach the app as `app:80`, gets and renews certificates for `logiplugin.com` automatically, and redirects `www.logiplugin.com` to it. See [Reverse proxy](#reverse-proxy) below.
 
 The regular `docker-compose.yml` is for local development only.
 
@@ -50,6 +51,79 @@ The regular `docker-compose.yml` is for local development only.
    ```bash
    docker compose -f docker-compose.prod.yml up -d --build
    ```
+   This creates the `logiplugin_default` network. Start the app before the reverse proxy, since the proxy joins that network.
+
+7. **Reverse proxy**: set up the shared Caddy as described in [Reverse proxy](#reverse-proxy).
+
+## Reverse proxy
+
+Caddy lives in `/home/ubuntu/caddy` with its own `docker-compose.yml` and `Caddyfile`. The parts that matter for this app:
+
+```yaml
+services:
+  caddy:
+    image: caddy:2
+    container_name: caddy
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - "./Caddyfile:/etc/caddy/Caddyfile:ro"
+      - "caddy-data:/data"      # TLS certificates; keep this volume
+      - "caddy-config:/config"
+    networks: [logiplugin]
+    logging:                    # the privacy policy promises at most 30 MB of logs
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+networks:
+  logiplugin:
+    name: logiplugin_default
+    external: true
+
+volumes:
+  caddy-data:
+    name: logiplugin_caddy-data
+    external: true
+  caddy-config:
+    name: logiplugin_caddy-config
+    external: true
+```
+
+The volume names are left over from when Caddy was part of this project. They are reused so the existing certificates are kept. On a fresh server, create them first with `docker volume create`.
+
+The site block for this app in the `Caddyfile`:
+
+```caddyfile
+logiplugin.com {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "same-origin"
+		# Pages only use their own inline styles and scripts, and files and API calls from this site.
+		Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+	}
+	reverse_proxy app:80
+}
+
+www.logiplugin.com {
+	redir https://logiplugin.com{uri} permanent
+}
+```
+
+After editing the `Caddyfile`, reload without downtime:
+
+```bash
+sudo docker exec caddy caddy reload --config /etc/caddy/Caddyfile
+```
+
+`deploy.sh` does not update Caddy. To pull a newer Caddy image:
+
+```bash
+cd /home/ubuntu/caddy && sudo docker compose pull && sudo docker compose up -d
+```
 
 ## Deploying updates
 
@@ -63,6 +137,6 @@ This pulls the latest code, rebuilds the image and restarts the containers. Conf
 
 ```bash
 docker compose -f docker-compose.prod.yml logs -f app     # application logs
-docker compose -f docker-compose.prod.yml logs -f caddy   # certificate / proxy logs
+sudo docker logs -f caddy                                  # certificate / proxy logs
 docker compose -f docker-compose.prod.yml exec app php artisan cache:clear
 ```
