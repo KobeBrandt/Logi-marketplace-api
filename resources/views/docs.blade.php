@@ -707,7 +707,7 @@ print_r($plugins);</code></pre>
                             <span class="method">GET</span>
                             <code class="endpoint-path">/api/v1/plugins</code>
                         </div>
-                        <p>Lists plugins, one page at a time. All query parameters are optional and can be combined.</p>
+                        <p>Lists plugins, one page at a time. All query parameters are optional and can be combined. Filter values are case-insensitive.</p>
 
                         <p class="params-title">Query parameters</p>
                         <ul class="params">
@@ -861,7 +861,7 @@ print_r($plugins);</code></pre>
                             <span class="method">GET</span>
                             <code class="endpoint-path">/api/v1/icon-packs</code>
                         </div>
-                        <p>Lists icon packs, one page at a time. All query parameters are optional and can be combined.</p>
+                        <p>Lists icon packs, one page at a time. All query parameters are optional and can be combined. Filter values are case-insensitive.</p>
 
                         <p class="params-title">Query parameters</p>
                         <ul class="params">
@@ -871,7 +871,7 @@ print_r($plugins);</code></pre>
                             </li>
                             <li>
                                 <div class="param-name"><code>category</code><span class="param-type">string</span><span class="param-optional">optional</span></div>
-                                <p>Only icon packs in this category, for example <code>Animated</code> or <code>Creative</code>.</p>
+                                <p>Only icon packs in this category, for example <code>Creative</code> or <code>Productivity</code>.</p>
                             </li>
                             <li>
                                 <div class="param-name"><code>page</code><span class="param-type">integer</span><span class="param-optional">optional</span></div>
@@ -996,7 +996,7 @@ print_r($plugins);</code></pre>
                             <span class="method">GET</span>
                             <code class="endpoint-path">/api/v1/profiles</code>
                         </div>
-                        <p>Lists profiles, one page at a time. All query parameters are optional and can be combined.</p>
+                        <p>Lists profiles, one page at a time. All query parameters are optional and can be combined. Filter values are case-insensitive.</p>
 
                         <p class="params-title">Query parameters</p>
                         <ul class="params">
