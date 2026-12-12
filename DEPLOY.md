@@ -70,7 +70,10 @@ services:
       - "./Caddyfile:/etc/caddy/Caddyfile:ro"
       - "caddy-data:/data"      # TLS certificates; keep this volume
       - "caddy-config:/config"
-    networks: [logiplugin]
+    networks:
+      logiplugin:
+      edge:
+        gw_priority: 1          # published ports go through this network
     logging:                    # the privacy policy promises at most 30 MB of logs
       driver: json-file
       options:
@@ -78,6 +81,8 @@ services:
         max-file: "3"
 
 networks:
+  edge:
+    enable_ipv6: true
   logiplugin:
     name: logiplugin_default
     external: true
@@ -90,6 +95,8 @@ volumes:
     name: logiplugin_caddy-config
     external: true
 ```
+
+The `edge` network is only for Caddy. Without IPv6 on it, every IPv6 visitor seems to come from the Docker gateway, and they all share one API rate limit.
 
 The volume names are left over from when Caddy was part of this project. They are reused so the existing certificates are kept. On a fresh server, create them first with `docker volume create`.
 
