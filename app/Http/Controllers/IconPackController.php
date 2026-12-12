@@ -6,7 +6,6 @@ use App\Http\Requests\IconPackIndexRequest;
 use App\Http\Resources\IconPackResource;
 use App\Services\MarketplacePluginService;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Pagination\LengthAwarePaginator;
 
 class IconPackController extends Controller
 {
@@ -17,18 +16,8 @@ class IconPackController extends Controller
     public function index(IconPackIndexRequest $request): AnonymousResourceCollection
     {
         $iconPacks = $this->marketplace->iconPacks($request->filters());
-        $page = $request->page();
-        $perPage = $request->perPage();
 
-        $paginator = new LengthAwarePaginator(
-            array_slice($iconPacks, ($page - 1) * $perPage, $perPage),
-            count($iconPacks),
-            $perPage,
-            $page,
-            ['path' => $request->url(), 'query' => $request->query()],
-        );
-
-        return IconPackResource::collection($paginator);
+        return IconPackResource::collection($this->paginate($iconPacks, $request));
     }
 
     public function show(string $name): IconPackResource
