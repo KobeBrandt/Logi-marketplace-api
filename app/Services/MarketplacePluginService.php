@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\MarketplaceException;
+use Closure;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
@@ -12,6 +13,8 @@ use Illuminate\Support\Facades\Log;
 
 class MarketplacePluginService
 {
+    private const RETRY_AFTER_SECONDS = 60;
+
     public function list(array $filters = []): array
     {
         return $this->filter($this->plugins(), $filters);
@@ -97,7 +100,7 @@ class MarketplacePluginService
 
     private function plugins(): array
     {
-        return Cache::remember('marketplace.plugins', $this->cacheTtl(), function (): array {
+        return $this->remember('marketplace.plugins', function (): array {
             $data = $this->getNextData('/_next/data/%s/plugins/en/4.json');
             $rawPlugins = $data['pageProps']['initialState']['pluginList']['plugins'] ?? null;
 
@@ -113,7 +116,7 @@ class MarketplacePluginService
 
     private function details(string $name): array
     {
-        return Cache::remember('marketplace.plugin.details.'.sha1($name), $this->cacheTtl(), function () use ($name): array {
+        return $this->remember('marketplace.plugin.details.'.sha1($name), function () use ($name): array {
             $data = $this->getNextData(
                 '/_next/data/%s/plugin/%s/en.json',
                 [rawurlencode($name)],
@@ -177,7 +180,7 @@ class MarketplacePluginService
 
     private function allIconPacks(): array
     {
-        return Cache::remember('marketplace.icon_packs', $this->cacheTtl(), function (): array {
+        return $this->remember('marketplace.icon_packs', function (): array {
             $data = $this->getNextData('/_next/data/%s/icons/en/4.json');
             $state = $data['pageProps']['initialState'] ?? [];
             $rawIconPacks = $state['iconList']['icons'] ?? null;
@@ -194,7 +197,7 @@ class MarketplacePluginService
 
     private function iconPackDetails(string $name): array
     {
-        return Cache::remember('marketplace.icon_pack.details.'.sha1($name), $this->cacheTtl(), function () use ($name): array {
+        return $this->remember('marketplace.icon_pack.details.'.sha1($name), function () use ($name): array {
             $data = $this->getNextData(
                 '/_next/data/%s/icon/%s/en.json',
                 [rawurlencode($name)],
@@ -249,7 +252,7 @@ class MarketplacePluginService
      */
     private function allProfiles(): array
     {
-        return Cache::remember('marketplace.profiles', $this->cacheTtl(), function (): array {
+        return $this->remember('marketplace.profiles', function (): array {
             $state = $this->getNextData('/_next/data/%s/profiles/en/4.json')['pageProps']['initialState'] ?? [];
 
             $categories = [];
@@ -289,7 +292,7 @@ class MarketplacePluginService
 
     private function profileDetails(string $name): array
     {
-        return Cache::remember('marketplace.profile.details.'.sha1($name), $this->cacheTtl(), function () use ($name): array {
+        return $this->remember('marketplace.profile.details.'.sha1($name), function () use ($name): array {
             $data = $this->getNextData(
                 '/_next/data/%s/profile/%s/en.json',
                 [rawurlencode($name)],
@@ -438,6 +441,45 @@ class MarketplacePluginService
 
             throw new MarketplaceException('Failed to fetch marketplace data.', previous: $exception);
         }
+    }
+
+    /**
+     * Cache marketplace data, and keep a longer-lived copy to fall back on
+     * when the marketplace is down or its response can't be read.
+     *
+     * @param  Closure(): array  $fetch
+     */
+    private function remember(string $key, Closure $fetch): array
+    {
+        $cached = Cache::get($key);
+
+        if ($cached !== null) {
+            return $cached;
+        }
+
+        $lastGoodKey = $key.'.last_good';
+
+        try {
+            $data = $fetch();
+        } catch (MarketplaceException $exception) {
+            $lastGood = Cache::get($lastGoodKey);
+
+            if ($lastGood === null) {
+                throw $exception;
+            }
+
+            Log::warning('Serving old marketplace data.', ['key' => $key, 'error' => $exception->getMessage()]);
+
+            // Cache the old data briefly, so not every request waits on a marketplace that is down.
+            Cache::put($key, $lastGood, min(self::RETRY_AFTER_SECONDS, $this->cacheTtl()));
+
+            return $lastGood;
+        }
+
+        Cache::put($key, $data, $this->cacheTtl());
+        Cache::put($lastGoodKey, $data, (int) config('services.logi_marketplace.stale_ttl'));
+
+        return $data;
     }
 
     private function cacheTtl(): int

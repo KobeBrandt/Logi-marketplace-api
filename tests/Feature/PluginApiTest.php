@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -91,6 +92,40 @@ class PluginApiTest extends TestCase
         $this->getJson('/api/v1/plugins')
             ->assertStatus(502)
             ->assertJsonPath('message', 'Failed to fetch marketplace data.');
+    }
+
+    public function test_old_data_is_served_while_the_marketplace_is_down(): void
+    {
+        $marketplaceIsDown = false;
+
+        Http::fake(function (Request $request) use (&$marketplaceIsDown) {
+            return match (true) {
+                $marketplaceIsDown => Http::response(null, 500),
+                str_ends_with($request->url(), '/plugins/en/4') => Http::response('{"buildId":"currentBuild"}'),
+                str_ends_with($request->url(), '/api/downloads') => Http::response(['plugins' => []]),
+                default => Http::response(['pageProps' => ['initialState' => ['pluginList' => ['plugins' => [
+                    ['name' => 'KnownPlugin'],
+                ]]]]]),
+            };
+        });
+
+        $this->getJson('/api/v1/plugins')->assertOk();
+
+        $marketplaceIsDown = true;
+        $this->travel(31)->minutes();
+
+        $this->getJson('/api/v1/plugins')
+            ->assertOk()
+            ->assertJsonPath('data.0.name', 'KnownPlugin');
+
+        // The old data is reused for a minute instead of asking the marketplace again.
+        $requestCount = count(Http::recorded());
+        $this->getJson('/api/v1/plugins')->assertOk();
+        $this->assertCount($requestCount, Http::recorded());
+
+        $this->travel(1)->days();
+
+        $this->getJson('/api/v1/plugins')->assertStatus(502);
     }
 
     public function test_unknown_plugin_returns_not_found(): void
