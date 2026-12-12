@@ -18,7 +18,7 @@
 <article class="prose">
     <p class="eyebrow">Discord bot and website</p>
     <h1>Privacy Policy</h1>
-    <p class="updated">Last updated 3 November 2026</p>
+    <p class="updated">Last updated 12 December 2026</p>
 
     <h2>Who is responsible</h2>
     <p>
@@ -101,6 +101,11 @@
         terms in it), the referring page and the user agent. These logs do not hold your IP address. Docker deletes the
         oldest log file once the logs reach 30 MB.
     </p>
+    <p>
+        To prevent abuse, the API counts how many requests each IP address makes per minute. For that it keeps a hash (a
+        scrambled form) of your IP address. The hash is used for one minute, stays in the server's memory and is never
+        written to disk.
+    </p>
 
     <h2>Marketplace lookups</h2>
     <p>
@@ -125,7 +130,7 @@
     <h2>Why the data is used, and the legal basis</h2>
     <ul>
         <li><strong>Notification and channel settings:</strong> to provide the features you or your server admins asked for. The legal basis is providing the service you requested (GDPR Art. 6(1)(b)).</li>
-        <li><strong>Error logs and web server logs:</strong> to keep the bot and the site working and secure. The legal basis is legitimate interest (Art. 6(1)(f)).</li>
+        <li><strong>Error logs, web server logs and request counts:</strong> to keep the bot and the site working and secure. The legal basis is legitimate interest (Art. 6(1)(f)).</li>
         <li><strong>Creator names and links:</strong> to show who made an item. The legal basis is legitimate interest (Art. 6(1)(f)).</li>
         <li><strong>Email to the contact address:</strong> to answer you. The legal basis is legitimate interest (Art. 6(1)(f)), or the legal duty to handle privacy requests (Art. 6(1)(c)). Your email is deleted once it is no longer needed for that.</li>
     </ul>

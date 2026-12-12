@@ -575,6 +575,13 @@
                     <li><a class="nav-item" href="#show-profile"><span class="method">GET</span><code>/profiles/{name}</code></a></li>
                 </ul>
             </nav>
+
+            <nav class="nav-group" aria-label="Filter endpoints">
+                <p class="nav-label">Filters</p>
+                <ul class="nav-list">
+                    <li><a class="nav-item" href="#list-filters"><span class="method">GET</span><code>/filters</code></a></li>
+                </ul>
+            </nav>
         </aside>
 
         <main>
@@ -693,7 +700,7 @@ print_r($plugins);</code></pre>
             <section id="endpoints">
                 <p class="eyebrow">API reference</p>
                 <h2>Endpoints</h2>
-                <p class="section-lead">Every endpoint returns JSON. Send <code>Accept: application/json</code> so errors come back as JSON too.</p>
+                <p class="section-lead">Every endpoint returns JSON. Send <code>Accept: application/json</code> so errors come back as JSON too. To generate a client, use the <a href="{{ $apiUrl }}/openapi.json">OpenAPI spec</a>.</p>
 
                 <div class="resource-head" id="plugins">
                     <h3>Plugins</h3>
@@ -722,6 +729,10 @@ print_r($plugins);</code></pre>
                             <li>
                                 <div class="param-name"><code>category</code><span class="param-type">string</span><span class="param-optional">optional</span></div>
                                 <p>Only plugins in this category, for example <code>Gaming</code>.</p>
+                            </li>
+                            <li>
+                                <div class="param-name"><code>sort</code><span class="param-type">string</span><span class="param-optional">optional</span></div>
+                                <p>Sort by <code>name</code> (A to Z), <code>newest</code> or <code>downloads</code> (most first). Without it, you get the marketplace's own order.</p>
                             </li>
                             <li>
                                 <div class="param-name"><code>page</code><span class="param-type">integer</span><span class="param-optional">optional</span></div>
@@ -760,6 +771,9 @@ print_r($plugins);</code></pre>
       "versions": ["1.2.1"],
       "platforms": ["MacOS", "Windows"],
       "firstPublicAt": "2025-10-06T17:04:48.177Z",
+      "status": "live",
+      "accountRequired": false,
+      "hapticEvents": [],
       "downloads": 8352
     }
   ],
@@ -837,6 +851,9 @@ print_r($plugins);</code></pre>
     ],
     "platforms": ["MacOS", "Windows"],
     "firstPublicAt": "2025-10-06T17:04:48.177Z",
+    "status": "live",
+    "accountRequired": false,
+    "hapticEvents": [],
     "downloads": 8352,
     "author": { "name": "KBrandt.dev", "supportUrl": "" },
     "homeUrl": "",
@@ -872,6 +889,10 @@ print_r($plugins);</code></pre>
                             <li>
                                 <div class="param-name"><code>category</code><span class="param-type">string</span><span class="param-optional">optional</span></div>
                                 <p>Only icon packs in this category, for example <code>Creative</code> or <code>Productivity</code>.</p>
+                            </li>
+                            <li>
+                                <div class="param-name"><code>sort</code><span class="param-type">string</span><span class="param-optional">optional</span></div>
+                                <p>Sort by <code>name</code> (A to Z) or <code>newest</code>. Without it, you get the marketplace's own order.</p>
                             </li>
                             <li>
                                 <div class="param-name"><code>page</code><span class="param-type">integer</span><span class="param-optional">optional</span></div>
@@ -1017,6 +1038,10 @@ print_r($plugins);</code></pre>
                                 <p>Only profiles for this device, for example <code>MX Creative Keypad</code>.</p>
                             </li>
                             <li>
+                                <div class="param-name"><code>sort</code><span class="param-type">string</span><span class="param-optional">optional</span></div>
+                                <p>Sort by <code>name</code> (A to Z) or <code>newest</code>. Without it, you get the marketplace's own order.</p>
+                            </li>
+                            <li>
                                 <div class="param-name"><code>page</code><span class="param-type">integer</span><span class="param-optional">optional</span></div>
                                 <p>Page number, starting at 1. Default: 1.</p>
                             </li>
@@ -1131,6 +1156,55 @@ print_r($plugins);</code></pre>
                         </div>
                     </div>
                 </div>
+
+                <div class="resource-head" id="filters">
+                    <h3>Filters</h3>
+                    <p>The values you can use in the <code>category</code>, <code>platform</code> and <code>device</code> parameters.</p>
+                </div>
+
+                <div class="endpoint" id="list-filters">
+                    <div class="endpoint-doc">
+                        <div class="endpoint-head">
+                            <h3>List filter values</h3>
+                            <span class="method">GET</span>
+                            <code class="endpoint-path">/api/v1/filters</code>
+                        </div>
+                        <p>Returns every value that is in use right now, in alphabetical order. Handy for filling a dropdown. It has no parameters.</p>
+                    </div>
+
+                    <div class="endpoint-code">
+                        <div class="code-block">
+                            <div class="code-head">
+                                <span class="code-title"><span class="method">GET</span><code>/filters</code></span>
+                                <button type="button" class="copy-button">Copy</button>
+                            </div>
+                            <pre><code>curl "{{ $apiUrl }}/filters"</code></pre>
+                        </div>
+
+                        <div class="code-block scroll">
+                            <div class="code-head">
+                                <span class="code-title"><span class="status-badge ok">200</span> Response <span class="code-note">· shortened</span></span>
+                                <button type="button" class="copy-button">Copy</button>
+                            </div>
+                            <pre><code class="json">{
+  "data": {
+    "plugins": {
+      "categories": ["Gaming", "Productivity", "Streaming"],
+      "platforms": ["MacOS", "Windows"]
+    },
+    "iconPacks": {
+      "categories": ["Creative", "Productivity", "Video"]
+    },
+    "profiles": {
+      "categories": ["Audio", "Creativity", "Video"],
+      "platforms": ["MacOS", "Windows"],
+      "devices": ["Actions Ring", "MX Creative Dial", "MX Creative Keypad"]
+    }
+  }
+}</code></pre>
+                        </div>
+                    </div>
+                </div>
             </section>
 
             <section id="caching">
@@ -1144,7 +1218,7 @@ print_r($plugins);</code></pre>
                         <div class="table-wrap">
                             <table>
                                 <tbody>
-                                    <tr><td>Server cache</td><td>Marketplace data is kept for <strong>{{ $serverCacheMinutes }} minutes</strong>, so new plugins can take that long to show up.</td></tr>
+                                    <tr><td>Server cache</td><td>Marketplace data is kept for <strong>{{ $serverCacheMinutes }} minutes</strong>, so new plugins can take that long to show up. If the marketplace is down, you get older data for up to {{ $staleHours }} hours.</td></tr>
                                     <tr><td>Your cache</td><td>Successful responses send <code>Cache-Control: public, max-age=300</code>, so you can reuse them for 5 minutes.</td></tr>
                                     <tr><td>ETag</td><td>Send the <code>ETag</code> back as <code>If-None-Match</code> and you'll get <code>304 Not Modified</code> if nothing changed.</td></tr>
                                 </tbody>
@@ -1162,7 +1236,8 @@ print_r($plugins);</code></pre>
                                     <tr><td><span class="status-code warn">404</span></td><td>No plugin, icon pack or profile with that name, or an unknown URL.</td></tr>
                                     <tr><td><span class="status-code warn">405</span></td><td>Wrong method. Only <code>GET</code> and <code>HEAD</code> are allowed.</td></tr>
                                     <tr><td><span class="status-code warn">422</span></td><td>A query parameter is invalid. See <code>errors</code>.</td></tr>
-                                    <tr><td><span class="status-code err">502</span></td><td>The marketplace couldn't be reached. Try again later.</td></tr>
+                                    <tr><td><span class="status-code warn">429</span></td><td>More than {{ $requestsPerMinute }} requests in a minute from your IP address. Wait the number of seconds in <code>Retry-After</code>.</td></tr>
+                                    <tr><td><span class="status-code err">502</span></td><td>The marketplace couldn't be reached and there is no older data to send. Try again later.</td></tr>
                                 </tbody>
                             </table>
                         </div>

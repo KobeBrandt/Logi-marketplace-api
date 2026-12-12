@@ -8,4 +8,9 @@ class PluginIndexRequest extends MarketplaceIndexRequest
     {
         return ['search', 'platform', 'category'];
     }
+
+    protected function sortOptions(): array
+    {
+        return [...parent::sortOptions(), 'downloads'];
+    }
 }

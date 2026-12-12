@@ -15,7 +15,7 @@ class ProfileController extends Controller
 
     public function index(ProfileIndexRequest $request): AnonymousResourceCollection
     {
-        $profiles = $this->marketplace->profiles($request->filters());
+        $profiles = $this->marketplace->profiles($request->filters(), $request->sort());
 
         return ProfileResource::collection($this->paginate($profiles, $request));
     }

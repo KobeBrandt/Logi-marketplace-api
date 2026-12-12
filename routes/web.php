@@ -7,6 +7,8 @@ Route::get('/', function () {
     return view('docs', [
         'apiUrl' => url('/api/v1'),
         'serverCacheMinutes' => intdiv(config('services.logi_marketplace.cache_ttl'), 60),
+        'staleHours' => intdiv(config('services.logi_marketplace.stale_ttl'), 3600),
+        'requestsPerMinute' => config('services.api.requests_per_minute'),
         'defaultPerPage' => PluginIndexRequest::DEFAULT_PER_PAGE,
         'maxPerPage' => PluginIndexRequest::MAX_PER_PAGE,
     ]);
