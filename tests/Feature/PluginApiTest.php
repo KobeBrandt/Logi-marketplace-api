@@ -65,6 +65,76 @@ class PluginApiTest extends TestCase
             ->assertJsonPath('meta.per_page', 2);
     }
 
+    public function test_plugins_can_be_sorted(): void
+    {
+        $this->fakeMarketplace(
+            [
+                ['name' => 'B', 'displayName' => 'beta', 'firstPublicAt' => '2025-01-01T00:00:00.000Z'],
+                ['name' => 'C', 'displayName' => 'Gamma', 'firstPublicAt' => null],
+                ['name' => 'A', 'displayName' => 'Alpha', 'firstPublicAt' => '2026-01-01T00:00:00.000Z'],
+            ],
+            downloads: ['A' => ['downloads' => 5], 'C' => ['downloads' => 50]],
+        );
+
+        $expectedOrders = [
+            '' => ['B', 'C', 'A'],
+            'name' => ['A', 'B', 'C'],
+            'newest' => ['A', 'B', 'C'],
+            'downloads' => ['C', 'A', 'B'],
+        ];
+
+        foreach ($expectedOrders as $sort => $names) {
+            $response = $this->getJson("/api/v1/plugins?sort={$sort}")->assertOk();
+
+            $this->assertSame($names, $response->json('data.*.name'), "Wrong order for sort={$sort}");
+        }
+    }
+
+    public function test_unknown_sort_is_rejected(): void
+    {
+        $this->getJson('/api/v1/plugins?sort=price')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('sort');
+
+        $this->getJson('/api/v1/profiles?sort=downloads')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('sort');
+    }
+
+    public function test_plugins_show_haptics_status_and_account_requirement(): void
+    {
+        $this->fakeMarketplace([[
+            'name' => 'HapticPlugin',
+            'status' => 'live',
+            'accountRequired' => true,
+            'hapticEvents' => ['Snapping'],
+        ]]);
+
+        $this->getJson('/api/v1/plugins')
+            ->assertOk()
+            ->assertJsonPath('data.0.status', 'live')
+            ->assertJsonPath('data.0.accountRequired', true)
+            ->assertJsonPath('data.0.hapticEvents', ['Snapping']);
+    }
+
+    public function test_requests_are_rate_limited_per_ip_address(): void
+    {
+        config(['services.api.requests_per_minute' => 2]);
+        $this->fakeMarketplace([['name' => 'KnownPlugin']]);
+
+        $this->getJson('/api/v1/plugins')->assertOk();
+        $this->getJson('/api/v1/plugins')->assertOk();
+
+        $response = $this->getJson('/api/v1/plugins')
+            ->assertTooManyRequests()
+            ->assertHeader('Retry-After');
+        $this->assertStringNotContainsString('public', $response->headers->get('Cache-Control'));
+
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7'])
+            ->getJson('/api/v1/plugins')
+            ->assertOk();
+    }
+
     public function test_per_page_is_limited(): void
     {
         $this->getJson('/api/v1/plugins?per_page=101')
@@ -167,7 +237,7 @@ class PluginApiTest extends TestCase
         $this->assertSame('currentBuild', Cache::get('marketplace.build_id'));
     }
 
-    private function fakeMarketplace(array $plugins): void
+    private function fakeMarketplace(array $plugins, array $downloads = []): void
     {
         Http::fake([
             'marketplace.logi.com/plugins/en/4' => Http::response(
@@ -183,7 +253,7 @@ class PluginApiTest extends TestCase
                     ],
                 ],
             ]),
-            'marketplace.logi.com/api/downloads' => Http::response(['plugins' => []]),
+            'marketplace.logi.com/api/downloads' => Http::response(['plugins' => $downloads]),
         ]);
     }
 }

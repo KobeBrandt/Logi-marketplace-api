@@ -15,9 +15,9 @@ class MarketplacePluginService
 {
     private const RETRY_AFTER_SECONDS = 60;
 
-    public function list(array $filters = []): array
+    public function list(array $filters = [], ?string $sort = null): array
     {
-        return $this->filter($this->plugins(), $filters);
+        return $this->sort($this->filter($this->plugins(), $filters), $sort);
     }
 
     public function find(string $name): ?array
@@ -31,9 +31,9 @@ class MarketplacePluginService
         return null;
     }
 
-    public function iconPacks(array $filters = []): array
+    public function iconPacks(array $filters = [], ?string $sort = null): array
     {
-        return $this->filter($this->allIconPacks(), $filters);
+        return $this->sort($this->filter($this->allIconPacks(), $filters), $sort);
     }
 
     public function findIconPack(string $name): ?array
@@ -47,9 +47,9 @@ class MarketplacePluginService
         return null;
     }
 
-    public function profiles(array $filters = []): array
+    public function profiles(array $filters = [], ?string $sort = null): array
     {
-        return $this->filter($this->allProfiles(), $filters);
+        return $this->sort($this->filter($this->allProfiles(), $filters), $sort);
     }
 
     public function findProfile(string $name): ?array
@@ -61,6 +61,59 @@ class MarketplacePluginService
         }
 
         return null;
+    }
+
+    /**
+     * The values that occur in the marketplace right now, per filter.
+     */
+    public function filterOptions(): array
+    {
+        $plugins = $this->plugins();
+        $iconPacks = $this->allIconPacks();
+        $profiles = $this->allProfiles();
+
+        return [
+            'plugins' => [
+                'categories' => $this->uniqueValues($plugins, 'categories'),
+                'platforms' => $this->uniqueValues($plugins, 'platforms'),
+            ],
+            'iconPacks' => [
+                'categories' => $this->uniqueValues($iconPacks, 'categories'),
+            ],
+            'profiles' => [
+                'categories' => $this->uniqueValues($profiles, 'categories'),
+                'platforms' => $this->uniqueValues($profiles, 'platforms'),
+                'devices' => $this->uniqueValues($profiles, 'devices'),
+            ],
+        ];
+    }
+
+    private function uniqueValues(array $items, string $field): array
+    {
+        $values = array_unique(array_merge(...array_column($items, $field)));
+        sort($values, SORT_NATURAL | SORT_FLAG_CASE);
+
+        return $values;
+    }
+
+    /**
+     * Without a sort, items keep the marketplace's own order.
+     */
+    private function sort(array $items, ?string $sort): array
+    {
+        $compare = match ($sort) {
+            'name' => fn (array $a, array $b): int => strnatcasecmp((string) $a['displayName'], (string) $b['displayName']),
+            // Dates are ISO 8601, so they sort as text. Items without a date go last.
+            'newest' => fn (array $a, array $b): int => strcmp((string) $b['firstPublicAt'], (string) $a['firstPublicAt']),
+            'downloads' => fn (array $a, array $b): int => $b['downloads'] <=> $a['downloads'],
+            null => null,
+        };
+
+        if ($compare !== null) {
+            usort($items, $compare);
+        }
+
+        return $items;
     }
 
     /**
@@ -172,6 +225,9 @@ class MarketplacePluginService
             'versions' => array_column($plugin['packages'] ?? [], 'version'),
             'platforms' => $this->platformNames($plugin['packages'] ?? []),
             'firstPublicAt' => $plugin['firstPublicAt'] ?? null,
+            'status' => $plugin['status'] ?? null,
+            'accountRequired' => $plugin['accountRequired'] ?? null,
+            'hapticEvents' => $plugin['hapticEvents'] ?? [],
             'downloads' => $downloads[$name]['downloads']
                 ?? $downloads[$plugin['displayName'] ?? '']['downloads']
                 ?? 0,

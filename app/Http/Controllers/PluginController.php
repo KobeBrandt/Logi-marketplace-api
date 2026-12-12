@@ -15,7 +15,7 @@ class PluginController extends Controller
 
     public function index(PluginIndexRequest $request): AnonymousResourceCollection
     {
-        $plugins = $this->plugins->list($request->filters());
+        $plugins = $this->plugins->list($request->filters(), $request->sort());
 
         return PluginResource::collection($this->paginate($plugins, $request));
     }
