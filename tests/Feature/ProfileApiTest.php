@@ -69,6 +69,23 @@ class ProfileApiTest extends TestCase
             ->assertJsonPath('data.0.name', 'VideoProfile');
     }
 
+    public function test_filters_ignore_case(): void
+    {
+        $this->fakeMarketplace(
+            standalone: [
+                $this->profile('AudioProfile', categoryIds: [41], device: 'MX Keys', platform: 'MacOS'),
+                $this->profile('VideoProfile', categoryIds: [768]),
+            ],
+        );
+
+        foreach (['platform=macos', 'category=AUDIO', 'device=mx%20keys'] as $filter) {
+            $this->getJson("/api/v1/profiles?{$filter}")
+                ->assertOk()
+                ->assertJsonCount(1, 'data')
+                ->assertJsonPath('data.0.name', 'AudioProfile');
+        }
+    }
+
     public function test_profiles_are_paginated(): void
     {
         $this->fakeMarketplace(

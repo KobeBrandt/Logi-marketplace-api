@@ -77,19 +77,22 @@ class MarketplacePluginService
                 }
             }
 
-            if (($filters['platform'] ?? null) !== null
-                && ! in_array($filters['platform'], $item['platforms'] ?? [], true)) {
-                return false;
-            }
-
-            if (($filters['device'] ?? null) !== null
-                && ! in_array($filters['device'], $item['devices'] ?? [], true)) {
-                return false;
-            }
-
-            return ($filters['category'] ?? null) === null
-                || in_array($filters['category'], $item['categories'] ?? [], true);
+            return $this->hasValue($item['platforms'] ?? [], $filters['platform'] ?? null)
+                && $this->hasValue($item['devices'] ?? [], $filters['device'] ?? null)
+                && $this->hasValue($item['categories'] ?? [], $filters['category'] ?? null);
         }));
+    }
+
+    /**
+     * Whether the list contains the wanted value, ignoring case. No wanted value means no filter.
+     */
+    private function hasValue(array $values, ?string $wanted): bool
+    {
+        if ($wanted === null) {
+            return true;
+        }
+
+        return array_any($values, fn (?string $value): bool => strcasecmp((string) $value, $wanted) === 0);
     }
 
     private function plugins(): array
