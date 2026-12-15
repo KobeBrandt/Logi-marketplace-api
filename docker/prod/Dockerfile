@@ -1,6 +1,6 @@
 # Production image: code and dependencies are baked in, no bind mounts.
 # Build from the repository root: docker compose -f docker-compose.prod.yml build
-FROM php:8.5-apache
+FROM php:8.6-apache
 
 ENV APACHE_DOCUMENT_ROOT=/var/www/public
 RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf \
